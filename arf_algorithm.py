@@ -217,12 +217,14 @@ def loese(sizes, cap: int, stufe: int = 2, ganzzahlig: bool = True, zeit: float 
     c[nb] = 1.0
     cons = [LinearConstraint(erh, 0, 0), LinearConstraint(dem, np.array([b for _, b in gr], dtype=float), np.inf)]
     integ = np.ones(nb + 1) if ganzzahlig else np.zeros(nb + 1)
-    res = milp(c, constraints=cons, integrality=integ, bounds=Bounds(0, np.inf), options={"time_limit": float(zeit), "disp": False})
+    res = milp(c, constraints=cons, integrality=integ, bounds=Bounds(0, np.inf), options={"mip_rel_gap": 0.0, "time_limit": float(zeit), "disp": False})
     if res.status == 0:
         x = res.x[:nb]
         return {"wert": float(res.x[nb]) if not ganzzahlig else float(round(res.x[nb])), "status": "optimal", "knoten": kn, "bogen": bg, "fluss": [float(round(v)) for v in x] if ganzzahlig else [float(v) for v in x]}
     if res.status == 1:
         return {"wert": float(round(res.x[nb])) if res.x is not None else None, "status": "zeit", "knoten": kn, "bogen": bg, "fluss": [float(round(v)) for v in res.x[:nb]] if res.x is not None else None}
+    if res.status != 2:
+        raise RuntimeError(f"Arc-Flow-Modell nicht gelöst: {res.message}")
     return {"wert": None, "status": "unzulaessig", "knoten": kn, "bogen": bg, "fluss": None}
 
 
